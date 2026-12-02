@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-02T09:38:30.000Z",
+  "title": "Design System: LIVEBRIDGE",
+  "extensions": {
+    "colorMeta": {
+      "blue": { "role": "primary", "displayName": "น้ำเงินควบคุม" },
+      "blue-hover": { "role": "primary", "displayName": "น้ำเงินกดชัด" },
+      "ink": { "role": "neutral", "displayName": "หมึกน้ำเงิน" },
+      "muted": { "role": "neutral", "displayName": "หมึกข้อมูลรอง" },
+      "line": { "role": "neutral", "displayName": "เส้นแบ่งอ่อน" },
+      "surface": { "role": "neutral", "displayName": "ขาวพื้นผิว" },
+      "ground": { "role": "neutral", "displayName": "เทาฟ้าพื้นหลัง" },
+      "field-line": { "role": "neutral", "displayName": "เส้นช่องควบคุม" },
+      "control-hover": { "role": "neutral", "displayName": "ฟ้าเมื่อชี้" },
+      "focus": { "role": "primary", "displayName": "ฟ้าโฟกัส" },
+      "ready-text": { "role": "secondary", "displayName": "เขียวข้อความพร้อม" },
+      "ready-surface": { "role": "secondary", "displayName": "เขียวพื้นพร้อม" },
+      "ready-line": { "role": "secondary", "displayName": "เขียวเส้นพร้อม" },
+      "danger": { "role": "secondary", "displayName": "แดงต้องจัดการ" },
+      "warning-text": { "role": "secondary", "displayName": "อำพันข้อความเตือน" },
+      "warning-surface": { "role": "secondary", "displayName": "อำพันพื้นเตือน" },
+      "warning-line": { "role": "secondary", "displayName": "อำพันเส้นเตือน" },
+      "latest-caption": { "role": "primary", "displayName": "น้ำเงินคำล่าสุด" }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "หัวเรื่องหลัก", "purpose": "หัวเรื่องผู้พูดที่ปรับขนาดตามความกว้าง" },
+      "title": { "displayName": "หัวแผง", "purpose": "หัวกลุ่มข้อมูลและประวัติ" },
+      "body": { "displayName": "เนื้อหา", "purpose": "คำอธิบายและเนื้อหาทั่วไป" },
+      "label": { "displayName": "ป้ายกำกับ", "purpose": "ป้ายช่องกรอกและภาษา" },
+      "caption": { "displayName": "คำบรรยาย", "purpose": "ค่าเริ่มต้น 34px; ผู้ฟังเลือกได้ 22, 28, 34, 42, 52, 64px" }
+    },
+    "shadows": [],
+    "motion": [],
+    "breakpoints": [
+      { "name": "compact-desktop", "value": "950px" },
+      { "name": "mobile", "value": "720px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "ปุ่มหลัก",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "เริ่ม Session หรือยืนยันเข้าใช้งาน",
+      "html": "<button class=\"ds-primary\">เริ่ม Session</button>",
+      "css": ".ds-primary{font:600 1rem system-ui,-apple-system,'Segoe UI','Noto Sans Thai','Leelawadee UI','Thonburi',Tahoma,sans-serif;min-height:44px;padding:9px 14px;border:1px solid var(--blue,#174fbe);border-radius:8px;background:var(--blue,#174fbe);color:white;cursor:pointer;white-space:nowrap}.ds-primary:hover:not(:disabled){background:#113d95}.ds-primary:focus-visible{outline:3px solid #3972d5;outline-offset:3px}.ds-primary:disabled{opacity:.48;cursor:not-allowed}"
+    },
+    {
+      "name": "ปุ่มรอง",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "คัดลอกลิงก์ ปรับขนาด หรือเปิด QR",
+      "html": "<button class=\"ds-secondary\">คัดลอกลิงก์</button>",
+      "css": ".ds-secondary{font:600 1rem system-ui,-apple-system,'Segoe UI','Noto Sans Thai','Leelawadee UI','Thonburi',Tahoma,sans-serif;min-height:44px;padding:9px 14px;border:1px solid #bbc9d9;border-radius:8px;background:white;color:var(--ink,#172b48);cursor:pointer}.ds-secondary:hover:not(:disabled){background:#ecf2fc;border-color:var(--blue,#174fbe)}.ds-secondary:focus-visible{outline:3px solid #3972d5;outline-offset:3px}.ds-secondary:disabled{opacity:.48;cursor:not-allowed}"
+    },
+    {
+      "name": "ปุ่มจบ Session",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "การจบ Session ใช้สีแดงและต้องยืนยันในผลิตภัณฑ์จริง",
+      "html": "<button class=\"ds-danger\">จบ Session</button>",
+      "css": ".ds-danger{font:600 1rem system-ui,-apple-system,'Segoe UI','Noto Sans Thai','Leelawadee UI','Thonburi',Tahoma,sans-serif;min-height:44px;padding:9px 14px;border:1px solid #bbc9d9;border-radius:8px;background:white;color:#ad2439;cursor:pointer}.ds-danger:hover:not(:disabled){background:#ecf2fc;border-color:var(--blue,#174fbe)}.ds-danger:focus-visible{outline:3px solid #3972d5;outline-offset:3px}.ds-danger:disabled{opacity:.48;cursor:not-allowed}"
+    },
+    {
+      "name": "ช่องรหัสผู้พูด",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "native password input พร้อมป้ายกำกับ",
+      "html": "<label class=\"ds-field\">รหัสเข้าใช้งาน<input type=\"password\" autocomplete=\"current-password\" /></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:8px;min-width:0;font:600 .9rem system-ui,-apple-system,'Segoe UI','Noto Sans Thai','Leelawadee UI','Thonburi',Tahoma,sans-serif;color:var(--ink,#172b48)}.ds-field input{font:inherit;min-height:44px;padding:9px 14px;border:1px solid #bbc9d9;border-radius:8px;background:white;color:var(--ink,#172b48);caret-color:var(--blue,#174fbe)}.ds-field input:focus-visible{outline:3px solid #3972d5;outline-offset:3px}"
+    },
+    {
+      "name": "ป้ายพร้อมใช้งาน",
+      "kind": "chip",
+      "refersTo": "status-ready",
+      "description": "ข้อมูลสถานะพร้อมข้อความ ไม่ใช่ปุ่ม",
+      "html": "<span class=\"ds-ready\" role=\"status\">Server: เชื่อมต่อแล้ว</span>",
+      "css": ".ds-ready{display:inline-flex;align-items:center;font:.75rem system-ui,-apple-system,'Segoe UI','Noto Sans Thai','Leelawadee UI','Thonburi',Tahoma,sans-serif;border:1px solid #bbddc9;border-radius:99px;padding:5px 10px;color:#166041;background:#edf8f1}"
+    },
+    {
+      "name": "แผงข้อมูล",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "พื้นขาวแบ่งกลุ่มด้วยขอบและช่องว่าง ไม่มีเงา",
+      "html": "<section class=\"ds-panel\"><h2>ข้อความและคำแปล</h2><p>คำพูดภาษาไทยและคำแปลภาษาอังกฤษ</p></section>",
+      "css": ".ds-panel{min-width:0;background:var(--surface,#fff);color:var(--ink,#172b48);border:1px solid var(--line,#dce3ec);border-radius:14px;padding:26px;font-family:system-ui,-apple-system,'Segoe UI','Noto Sans Thai','Leelawadee UI','Thonburi',Tahoma,sans-serif}.ds-panel h2{font-size:1.05rem;font-weight:700;margin:0}.ds-panel p{font-size:.88rem;color:var(--muted,#53657c);line-height:1.65;margin:10px 0 0}@media(max-width:950px){.ds-panel{padding:20px}}"
+    },
+    {
+      "name": "แถบแบรนด์",
+      "kind": "nav",
+      "description": "แบรนด์ลิงก์กลับหน้าหลักสำหรับผู้พูด",
+      "html": "<header class=\"ds-header\"><div><a class=\"ds-brand\" href=\"/\">LIVEBRIDGE<span></span></a><p>Breaking Language Barriers in Real Time.</p></div></header>",
+      "css": ".ds-header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding-bottom:22px;border-bottom:1px solid var(--line,#dce3ec);font-family:system-ui,-apple-system,'Segoe UI','Noto Sans Thai','Leelawadee UI','Thonburi',Tahoma,sans-serif}.ds-brand{display:inline-flex;align-items:center;gap:8px;font-size:1.45rem;font-weight:800;letter-spacing:-.035em;color:#143d80;text-decoration:none}.ds-brand span{width:8px;height:8px;border-radius:50%;background:var(--blue,#174fbe)}.ds-header p{color:var(--muted,#53657c);font-size:.8rem;line-height:1.65;margin:4px 0 0}.ds-brand:focus-visible{outline:3px solid #3972d5;outline-offset:3px}"
+    },
+    {
+      "name": "ปุ่มไมโครโฟน",
+      "kind": "custom",
+      "description": "ปุ่มไมค์สถานะเปิด พร้อมไอคอนและข้อความสถานะ",
+      "html": "<button class=\"ds-mic\"><svg width=\"28\" height=\"28\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" aria-hidden=\"true\"><rect x=\"9\" y=\"2\" width=\"6\" height=\"12\" rx=\"3\"/><path d=\"M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8\"/></svg>ปิดไมโครโฟน<span>กำลังฟัง</span></button>",
+      "css": ".ds-mic{display:flex;width:100%;gap:16px;align-items:center;min-height:44px;padding:20px;border:1px solid #a7cfb7;border-radius:8px;background:#e9f5ee;color:#17613f;cursor:pointer;font:600 1.12rem system-ui,-apple-system,'Segoe UI','Noto Sans Thai','Leelawadee UI','Thonburi',Tahoma,sans-serif}.ds-mic span{margin-left:auto;font-size:.8rem;font-weight:400}.ds-mic:hover:not(:disabled){background:#ecf2fc;border-color:var(--blue,#174fbe)}.ds-mic:focus-visible{outline:3px solid #3972d5;outline-offset:3px}.ds-mic:disabled{opacity:.48;cursor:not-allowed}@media(max-width:720px){.ds-mic{padding:16px 12px;gap:10px}.ds-mic span{font-size:.75rem}}"
+    },
+    {
+      "name": "คำบรรยายล่าสุด",
+      "kind": "custom",
+      "description": "ภาษาอังกฤษเด่น ภาษาไทยรอง และข้อความยาวห่อบรรทัด",
+      "html": "<article class=\"ds-caption\"><p class=\"ds-english\">Welcome to LIVEBRIDGE.</p><p class=\"ds-thai\" lang=\"th\">ยินดีต้อนรับสู่ LIVEBRIDGE</p></article>",
+      "css": ".ds-caption{padding:28px 0;border-top:1px solid var(--line,#dce3ec);font-family:system-ui,-apple-system,'Segoe UI','Noto Sans Thai','Leelawadee UI','Thonburi',Tahoma,sans-serif;color:#123d7e}.ds-english{font-size:calc(34px * 1.22);font-weight:600;line-height:1.45;overflow-wrap:anywhere;max-width:55ch;margin:0}.ds-thai{font-size:clamp(1rem,calc(34px * .6),1.5rem);color:var(--muted,#53657c);line-height:1.45;overflow-wrap:anywhere;margin:18px 0 0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Professional Control Center",
+    "overview": "LIVEBRIDGE ใช้ศูนย์ควบคุมที่อ่านสถานะและลงมือทำได้ทันที พื้นผิวขาวบนพื้นเทาฟ้า ตัวอักษรน้ำเงินเข้ม และปุ่มหลักสีน้ำเงินสร้างบรรยากาศเรียบ มืออาชีพ ตามทิศทางที่ผู้ใช้กำหนด สีเขียวบอกความพร้อมหรือกำลังทำงาน สีแดงใช้กับข้อผิดพลาดและการจบ Session\n\nความหนาแน่นปรับตามหน้าที่: ผู้พูดเห็นเครื่องมือและข้อความเป็นกลุ่ม ส่วนผู้ฟังอ่านคำบรรยายตัวใหญ่โดยมีเครื่องมือขนาดเล็กอยู่ด้านบน ใช้ฟอนต์ระบบที่รองรับภาษาไทยเพื่อให้อ่านได้ตั้งแต่เปิดหน้าโดยไม่รอโหลดฟอนต์ ไม่มีภาพตกแต่งแบบบิตแมป; ภาพ QR เป็นข้อมูลที่สร้างจากลิงก์ Session จริงด้วย `QRCode.toDataURL`",
+    "keyCharacteristics": [
+      "พื้นขาว เส้นแบ่งบาง และสีฟ้าเทาที่สงบ",
+      "แสดงสถานะด้วยข้อความประกอบสีเสมอ",
+      "คำบรรยายล่าสุดเด่นกว่าประวัติ และภาษาไทยตัดบรรทัดได้บนมือถือ",
+      "ปุ่มและช่องควบคุมสูงอย่างน้อย 44px พร้อมเส้นโฟกัสที่มองเห็น"
+    ],
+    "rules": [
+      { "name": "The Status Has Words Rule", "body": "สถานะต้องมีข้อความกำกับสี เช่น Connected, Live หรือกำลังต่อใหม่ เพื่อให้เข้าใจได้แม้แยกสีไม่ได้", "section": "colors" },
+      { "name": "The Readable Thai Rule", "body": "ข้อความถอดเสียงไทยและคำบรรยายใช้ `overflow-wrap: anywhere` กับ line-height 1.45 เพื่อไม่ให้ข้อความยาวดันความกว้างหน้าจอ", "section": "typography" }
+    ],
+    "dos": [
+      "**Do** รักษาพื้นขาว น้ำเงิน และตัวอักษรระบบที่รองรับไทยตามค่าจริงใน frontmatter",
+      "**Do** รักษาความสูงควบคุมอย่างน้อย 44px และเส้นโฟกัสที่มองเห็น",
+      "**Do** ทดสอบคำไทยยาวและ URL ยาวบนมือถือ โดยไม่มีการเลื่อนแนวนอน",
+      "**Do** ให้คำบรรยายล่าสุดเด่นและคงขนาดที่ผู้ฟังเลือก",
+      "**Do** ใช้ข้อความกำกับสถานะและแสดง Coming soon สำหรับภาษาที่ยังไม่เปิด"
+    ],
+    "donts": [
+      "**Don't** เปลี่ยนแนวทางศูนย์ควบคุมขาวน้ำเงินเป็นธีมตกแต่งใหม่โดยไม่มีคำขอ",
+      "**Don't** ลด opacity ของคำแปล interim ทั้งประโยคจนอ่านยาก",
+      "**Don't** เพิ่มภาพตกแต่งหรือฟอนต์เครือข่ายเพื่อแทนระบบที่มีอยู่",
+      "**Don't** ทำให้สีเขียวหรือแถบระดับเสียงแสดงสถานะที่ไม่ได้มาจากระบบจริง"
+    ]
+  }
+}
