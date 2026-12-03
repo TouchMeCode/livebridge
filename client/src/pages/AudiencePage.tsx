@@ -31,6 +31,39 @@ export function AudiencePage({ sessionId }: { sessionId: string }) {
     return Number.isInteger(saved) && saved >= 0 && saved < FONT_SIZES.length ? saved : 2;
   });
   const { segments, reset, upsert } = useSegments();
+  const reader = useRef<HTMLDivElement>(null);
+  const following = useRef(true);
+  const [followLive, setFollowLive] = useState(true);
+  // useSegments is newest-first for Presenter; Audience reads in speech order.
+  const chronological = [...segments].reverse();
+  const missing = chronological.filter((segment) => !segment.translations[lang] && segment.translationFailed?.[lang]).length;
+  const pending = chronological.some((segment) => !segment.translations[lang] && !segment.translationFailed?.[lang]);
+  useEffect(() => {
+    if (segments.length === 0) { following.current = true; setFollowLive(true); }
+    if (following.current && reader.current) reader.current.scrollTop = reader.current.scrollHeight;
+  }, [segments, font, lang, showThai]);
+  const hasSegments = segments.length > 0;
+  useEffect(() => {
+    const element = reader.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      if (following.current) element.scrollTop = element.scrollHeight;
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [hasSegments, terminal]);
+  function trackReading() {
+    const element = reader.current;
+    if (!element) return;
+    const atEnd = element.scrollHeight - element.scrollTop - element.clientHeight <= 48;
+    following.current = atEnd;
+    setFollowLive(atEnd);
+  }
+  function backToLive() {
+    following.current = true;
+    setFollowLive(true);
+    if (reader.current) reader.current.scrollTop = reader.current.scrollHeight;
+  }
   useEffect(() => {
     document.documentElement.lang = 'en';
     return () => { document.documentElement.lang = 'th'; };
@@ -99,8 +132,15 @@ export function AudiencePage({ sessionId }: { sessionId: string }) {
       <div className="audience-toolbar"><div className={`live-label ${live ? 'is-live' : ''}`} role="status"><span />{live ? 'Live' : 'Waiting for Presenter'}</div><div className="audience-options"><button aria-pressed={showThai} onClick={() => { setShowThai(!showThai); save('livebridge.showThai', String(!showThai)); }}>Show Thai: {showThai ? 'On' : 'Off'}</button><div className="font-controls" role="group" aria-label="Caption size"><button aria-label="Decrease caption size" disabled={font === 0} onClick={() => changeFont(font - 1)}>A−</button><button aria-label="Increase caption size" disabled={font === FONT_SIZES.length - 1} onClick={() => changeFont(font + 1)}>A+</button></div><label className="sr-only" htmlFor="audience-language">Translation language</label><select id="audience-language" value={lang} disabled={!connected} onChange={(event) => changeLang(event.target.value)}>{TARGET_LANGUAGES.map((item) => <option key={item.code} value={item.code} disabled={!item.available}>{item.label}{!item.available ? ' (Coming soon)' : ''}</option>)}</select></div></div>
       {!online && <div className="alert" role="status">You are offline. Captions will update automatically when you reconnect.</div>}
       {error && <p className="alert" role="alert">{error}</p>}
-      {segments.length === 0 ? <section className="audience-waiting"><div className="waiting-line" /><h1>{live ? 'Listening to the presenter…' : 'Your live captions will appear here'}</h1><p>{live ? 'The English translation will arrive shortly.' : 'Keep this page open. There is nothing else to do.'}</p></section> : <ol className="audience-captions" style={{ '--caption-size': `${FONT_SIZES[font]}px` } as React.CSSProperties}>{segments.map((segment, index) => <li key={segment.id} className={`${segment.final ? '' : 'interim'} ${index === 0 ? 'latest-caption' : ''}`}><p className="caption-text english-caption">{segment.translations[lang] || (segment.translationFailed?.[lang] ? 'Translation unavailable' : 'Translating…')}</p>{showThai && <p className="caption-text thai-caption" lang="th">{segment.source}</p>}</li>)}</ol>}
-      <footer className="audience-footer">{sessionId} · Newest captions first</footer>
+      {segments.length === 0 ? <section className="audience-waiting"><div className="waiting-line" /><h1>{live ? 'Listening to the presenter…' : 'Your live captions will appear here'}</h1><p>{live ? 'The English translation will arrive shortly.' : 'Keep this page open. There is nothing else to do.'}</p></section> : <section className="audience-document" style={{ '--caption-size': `${FONT_SIZES[font]}px` } as React.CSSProperties}>
+        <div className="document-heading"><h1 id="transcript-title">Live transcript</h1>{!followLive && <button onClick={backToLive}>Back to live</button>}</div>
+        <div className="transcript-status" role="status">{missing > 0 ? `${missing} ${missing === 1 ? 'part could' : 'parts could'} not be translated. ${showThai ? 'The original Thai is available below.' : 'Turn on Show Thai to read the original.'}` : pending ? 'Translating the latest speech…' : 'Translations appear here as the presenter speaks.'}</div>
+        <div ref={reader} className="transcript-reader" role="region" aria-labelledby="transcript-title" tabIndex={0} onScroll={trackReading}>
+          <p className="caption-text english-caption">{chronological.map((segment) => <span key={segment.id} data-caption-id={segment.id} data-seq={segment.seq} className={`caption-fragment${segment.final ? '' : ' interim'}`}>{segment.translations[lang] ? `${segment.translations[lang]} ` : ''}</span>)}</p>
+        </div>
+        {showThai && <section className="source-document" aria-labelledby="source-title"><h2 id="source-title">Thai original</h2><div className="source-reader" role="region" aria-labelledby="source-title" tabIndex={0}><p className="caption-text thai-caption" lang="th">{chronological.map((segment) => <span key={segment.id} data-source-id={segment.id}>{segment.source}{' '}</span>)}</p></div></section>}
+      </section>}
+      <footer className="audience-footer">{sessionId} · In speaking order · Latest 300 parts</footer>
     </>}
   </main>;
 }

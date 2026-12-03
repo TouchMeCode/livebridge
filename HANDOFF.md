@@ -1,9 +1,27 @@
 # HANDOFF — LIVEBRIDGE (ส่งต่องาน)
 
-วันที่ส่งต่อ: 2026-12-02 · ต้องใช้นำเสนอจริง: **2026-12-03**
+วันที่อัปเดต: 2026-12-03 · ต้องใช้นำเสนอจริง: **2026-12-03**
 อ่าน [AGENTS.md](AGENTS.md) ก่อน (มีกติกาการทำงานกับ user และคำสั่งต่าง ๆ)
 
-> อัปเดต 2026-12-02 หลังทำงานต่อ: **พัฒนา A→D และ E แล้ว** ไม่มีการ push/deploy เพิ่มหน้า Presenter/Audience, speech hook, คิว final, เอกสาร Render และ Gemini แบบ optional ดูคำอธิบายรายฟังก์ชันใน [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) และผล/ข้อจำกัดการทดสอบใน [docs/TEST-RESULTS.md](docs/TEST-RESULTS.md)
+> **ขอบเขตอนุญาตล่าสุด (2026-12-03):** ผู้ใช้สั่ง `push` สำหรับโค้ดเอกสารสดและ Gemini สำรอง ให้ส่งขึ้น `main` ของ `TouchMeCode/livebridge` ได้ การ deploy และบันทึกค่า Render ยังไม่ได้รับอนุญาตในรอบนี้; Auto-Deploy Off ผลทดสอบด้านล่างเป็นผลก่อน push
+
+> **ผลพัฒนาก่อน push (2026-12-03 — ยังไม่ deploy):** ผู้ใช้เลือก “แปลทีละท่อนทันที แต่แสดงต่อกันในช่องใหญ่เดียว” จึงแก้ Audience เป็นอังกฤษย่อหน้าเดียวเรียงต้นไปท้าย และไทยต้นฉบับอีกส่วน ใช้ span เดิมตาม ID เมื่อคำแปลแก้ไข; มีตามสด/หยุดตามเมื่อย้อนอ่าน/Back to live; ข้อผิดพลาดแจ้งครั้งเดียว เก็บล่าสุด 300 ท่อนตามเดิม ไม่ได้เพิ่ม DB หรือหน่วงรวมเสียงเป็นย่อหน้า
+>
+> แก้กรณี Render google-free 429 ให้ Gemini แปล final สำรอง มี cooldown ตาม Retry-After, cache/dedupe และไม่ refine ซ้ำ รุ่นเริ่มต้น `gemini-3.5-flash-lite` MINIMAL ผ่าน API จริงจาก server ที่ build แล้ว → ผู้ฟัง Socket.IO สองรายใน 1141ms ไม่เผย key ใน public config คีย์อยู่ใน process ทดสอบและร่างฟอร์ม Renderเท่านั้น ไม่บันทึกลงไฟล์/เอกสาร/git
+>
+> Render ยังเป็น `25a8548`; เปิดหน้า Environment และกรอกร่าง GEMINI_API_KEY/MODEL/TIMEOUT_MS/FALLBACK_ENABLED/MAX_RPM แล้ว **ยังไม่กด Save only** และไม่ restart/deploy ค่า timeout 6000, fallback true, cap 1 RPM ต้องตรวจโควตา project ใน AI Studio ก่อนเพิ่ม — **1 RPM ไม่พอแปลสำรองทุกท่อนของการพูดต่อเนื่อง** ห้ามอ้างว่า production พร้อมหรือรับประกันไม่มีล่มเมื่อ quota ยังไม่ยืนยัน
+>
+> ตรวจ `typecheck`, build ผ่าน; server 53 tests: pass 52/fail 0/skip 1 (Gemini env test ไม่มี key; ทดสอบ Gemini จริงแยกต่างหากสำเร็จ) รวม transient primary retry เมื่อไม่ใช้ Gemini Chrome 19 กลุ่มผ่าน 0 uncaught errors ด้วยไมค์/เสียง/provider จำลองเฉพาะ test; ยังต้องทดสอบไมค์จริง iPhone/Android จริง และ public deployment รุ่นใหม่ ขออนุญาตผู้ใช้ก่อน push/deploy รอบใหม่ตามข้อตกลงเดิม ดูคำอธิบายรายฟังก์ชันใน docs/IMPLEMENTATION.md
+>
+> Finish reviewer: `disposition: ship` เฉพาะหน้าผู้ฟังจากภาพ 9 สถานะ; documenter ตรวจ DESIGN.md/sidecar เทียบโค้ดและแก้ถ้อยคำ Character ให้ตรง ลองเปิดหน้าโควตา AI Studio ในแท็บใหม่แล้วเครื่องมืออ่านหน้าต่าง timeout จึงยังยืนยันโควตาไม่ได้ ร่าง Render อยู่แท็บเดิม ยังไม่ได้บันทึก
+
+> **สถานะล่าสุดหลัง deploy (2026-12-02):** ผู้ใช้อนุญาต push แล้ว และกด Deploy บน Render ด้วยตนเอง commit `25a8548` บน `main` ขึ้น Live ที่ **https://livebridge-ukdj.onrender.com** service `srv-dc7uq1k9v7es73fkuo60` เป็น Free / Singapore / Node 22.23.5, Auto-Deploy Off, Health Check `/api/health`, ตั้งรหัสผู้พูดแล้ว (ห้ามคัดลอกรหัสลงเอกสาร) ใช้ google-free; Gemini ปิด และผู้ใช้ยืนยันให้ต่อ DB ภายหลัง
+>
+> ตรวจ public HTTPS แล้ว: health, หน้า Presenter/Audience และ JS assets, security headers, API ไม่ใส่รหัสตอบ 401, WSS และ Socket.IO ack ผ่าน ยังไม่ได้ login ด้วยรหัสผู้ใช้เพื่อทดสอบแปล/พูดจริงบน host และยังไม่ได้สแกน QR ด้วยมือถือจริง `PUBLIC_URL` ยังว่างได้เพราะ QR ใช้ origin ของเว็บสาธารณะนี้
+>
+> Log build บน Render แจ้ง high vulnerabilities 3 รายการ แต่ `npm audit` ทั้ง full/omit-dev/package-lock-only ผ่าน registry.npmjs.org ในเครื่องได้ 0 จึงยังยืนยันสาเหตุของผลต่างไม่ได้ ไม่ได้อัปเกรด dependency หรือ redeploy เพื่อแก้แบบเดาสุ่ม ดู [docs/TEST-RESULTS.md](docs/TEST-RESULTS.md) เพิ่มเติม บันทึกสถานะหลัง deploy นี้ยังเป็นการแก้เอกสารในเครื่อง ยังไม่ได้ push เพิ่ม
+
+> บันทึกก่อน deploy (2026-12-02): **พัฒนา A→D และ E แล้ว** ขณะบันทึกส่วนนี้ยังไม่มีการ push/deploy เพิ่มหน้า Presenter/Audience, speech hook, คิว final, เอกสาร Render และ Gemini แบบ optional ดูคำอธิบายรายฟังก์ชันใน [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) และผล/ข้อจำกัดการทดสอบใน [docs/TEST-RESULTS.md](docs/TEST-RESULTS.md)
 >
 > `npm run typecheck` และ `npm run build` ผ่าน; `npm test`: 41 tests, pass 40, fail 0, skip 1 (Gemini จริง ไม่มี key) ทดสอบ Chrome อัตโนมัติและ production pipeline จริงแล้ว สิ่งที่ยังต้องทดสอบ: ไมค์/Web Speech จริง, มือถือ iPhone/Android จริง, ตัด Wi-Fi จริง, QR ผ่าน Public HTTPS และ Render/Tunnel
 
@@ -15,6 +33,7 @@
 | --- | --- |
 | Deploy | **Render (Free Web Service)** เป็นตัวหลัก และ Cloudflare Tunnel (`npm run tunnel`) เป็นตัวสำรอง |
 | ภาษา | **Thai → English** เป็นหลัก ภาษาอื่นแสดงเป็น "Coming soon" (ทำแล้วใน `shared/protocol.ts`) |
+| หน้าผู้ฟัง (ยืนยันล่าสุด) | **แปลทันทีทีละท่อน แต่แสดงต่อกันในช่องใหญ่เดียว** อังกฤษเรียงต้นไปท้าย ไทยแยกส่วน ไม่มีการ์ดรายท่อน; ข้อนี้แทนกติกา newest-first ของ Audience ใน SPEC เดิม ส่วน Presenter ยัง newest-first |
 | AI | **เพิ่ม Google Gemini (free tier)** มาช่วยขัดเกลาคำแปลของประโยคที่ final แล้ว โดยใช้บริบทจากประโยคก่อนหน้า (สเปกอยู่ในข้อ 4) |
 | Speech-to-Text | Web Speech API ของ Chrome/Edge บนเครื่องผู้พูด (ฟรี ไม่ต้องใช้ key รองรับ th-TH และข้อความ interim) |
 | แปลเร็ว (ชั้นแรก) | `TRANSLATE_PROVIDER` ซึ่งถ้าไม่มี key จะ fallback ไปใช้ `google-free` (endpoint ฟรีแบบไม่เป็นทางการ ทดสอบจริงแล้วใช้ได้ 0.3–0.7 วิ) |
@@ -42,9 +61,9 @@
 - เพิ่ม `test/outbox.test.ts`, `test/refiner.test.ts`, `tools/browser-test.mjs`, `tools/production-smoke.mjs`
 
 ### ยังต้องทำร่วมกับผู้ใช้ ❌
-- ตั้ง `GEMINI_API_KEY` และตรวจ RPM/TPM/RPD ตาม project ใน AI Studio ก่อนเปิดใช้จริง รุ่นเริ่มต้นที่ตรวจ docs คือ `gemini-3.8-flash`, thinking LOW; เพดาน local เริ่มต้น 1 RPM แต่ยังยืนยันว่าต่ำกว่าโควตาบัญชีนี้ไม่ได้
+- บันทึกร่าง Gemini บน Render และนำโค้ดใหม่ขึ้นเมื่อได้รับอนุญาต; รุ่นใหม่ `gemini-3.5-flash-lite` MINIMAL ผ่าน API จริงแล้ว ต้องตรวจ RPM/TPM/RPD ตาม project ใน AI Studio และปรับ local cap ให้เหมาะสมก่อนใช้สำรองต่อเนื่อง
 - ทดสอบไมค์จริง, Web Speech service จริง, iPhone Safari/Android Chrome จริง และตัดเครือข่ายจริง
-- ทดสอบ Public HTTPS/QR ผ่าน Tunnel หรือ Render หลังผู้ใช้อนุญาต ยังไม่ได้ deploy/push; เตรียม local Git branch `main` และ remote `origin` ไป `https://github.com/TouchMeCode/livebridge.git` แล้ว รออนุญาต push commit แรก
+- ทดสอบ Public HTTPS/QR รุ่นใหม่ผ่าน Render หลังได้รับอนุญาต deploy; commit แรก `25a8548` push/deploy แล้วตามบันทึกประวัติ ส่วนรุ่นเอกสารสด/แปลสำรองได้รับอนุญาต push อย่างเดียว
 
 ## 3. งานที่เหลือ (ทำตามลำดับนี้ ระบบหลักต้องใช้ได้ก่อนเพิ่ม Gemini)
 

@@ -99,6 +99,7 @@ export function createApp({ config, translator, refiner = createRefiner(config),
   const manager = new SessionManager({
     translator,
     refiner,
+    geminiFallbackEnabled: config.geminiFallbackEnabled,
     ttlMs: config.sessionTtlMinutes * 60_000,
     maxSessions: config.maxSessions,
     interimTranslateIntervalMs: config.interimTranslateIntervalMs,
@@ -203,8 +204,8 @@ export function createApp({ config, translator, refiner = createRefiner(config),
     }
     const started = Date.now();
     try {
-      const sample = await translator.translate('สวัสดีครับ', 'th', 'en');
-      res.json({ ok: true, provider: translator.name, sample, latencyMs: Date.now() - started });
+      const checked = await manager.checkTranslation();
+      res.json({ ok: true, ...checked, latencyMs: Date.now() - started });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'แปลภาษาไม่สำเร็จ';
       res.status(502).json({ ok: false, provider: translator.name, message });

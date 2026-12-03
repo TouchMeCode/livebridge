@@ -1,6 +1,39 @@
-# ผลทดสอบ LIVEBRIDGE — 2 ธันวาคม 2026
+# ผลทดสอบ LIVEBRIDGE — อัปเดต 3 ธันวาคม 2026
 
-ทดสอบบน Windows 11, Node v22.23.5 ไม่มีการ push, deploy หรือเปิด Tunnel สาธารณะ ไม่มี dependency ใหม่
+ทดสอบบน Windows 11, Node v22.23.5 ผลในส่วนแรกบันทึกก่อน push/deploy; ผลหลัง Render deploy อยู่ท้ายเอกสาร ไม่มี dependency ใหม่
+
+## รอบล่าสุด: เอกสารสด + Gemini สำรอง (3 ธันวาคม 2026)
+
+**ผลชุดนี้บันทึกก่อน push/deploy** ภายหลังผู้ใช้อนุญาต push อย่างเดียว Render ยังใช้ commit `25a8548` จึงห้ามสรุปว่าหน้าสาธารณะเปลี่ยนแล้ว
+
+| การตรวจ | ผลจริง |
+| --- | --- |
+| `npm run typecheck` | exit 0 ทั้ง client/server |
+| `npm test` | 53 tests: ผ่าน 52, ล้มเหลว 0, ข้าม 1 (Gemini env test ไม่ได้ตั้ง key) รวม retry หลัง primary 503 เมื่อไม่ใช้ Gemini |
+| Google Translate จริงในชุด server | 386ms ในรอบสุดท้าย ได้ “Hello, welcome to the presentation.” จากเครื่องพัฒนา; ไม่พิสูจน์ว่า endpoint บน Render หาย 429 |
+| `npm run build` | exit 0; JS 316.38kB (gzip 100.08kB), CSS 12.80kB |
+| `npm run test:browser` | exit 0, 19 กลุ่มผ่าน, 0 uncaught JavaScript errors; เสียง/อุปกรณ์/provider จำลองเฉพาะใน test |
+| Gemini จริงผ่าน built server | บังคับ primary 429 เฉพาะใน test → REST `gemini-3.5-flash-lite` จริง → ผู้ฟัง Socket.IO สองราย ได้คำแปลเดียวกัน 1141ms; ยืนยัน refined=true และจบ session ได้ |
+| คีย์ | public config ไม่มีคีย์, ไม่เขียนคีย์ลง source/.env/git; ใส่เฉพาะ environment ของ process ทดสอบ และร่างฟอร์ม Render ตามคำขอ |
+| Detector layout | [] ก่อน/หลังแก้; ตรวจภาพ desktop/mobile/tablet/error/max font แยกจากผล detector |
+| Finish review / documentation | reviewer อ่าน 9 ภาพ: `disposition: ship` เฉพาะ Audience revision; documenter ตรวจ DESIGN.md และ sidecar เทียบโค้ดครบ |
+| Render Environment | กรอกร่างคีย์/โมเดล/timeout 6000/fallback true/max RPM 1 แล้ว ยังไม่ Save only, restart หรือ deploy |
+
+Chrome ครอบคลุมเส้นทางเดิม 15 กลุ่มและกรณีเพิ่ม: อังกฤษหนึ่ง `<p>` ไทยอีก `<p>`, เรียง seq จากต้นไปท้าย, interim/final แทน span เดิม, สามช่วงพูดต่อกันเป็นบทความ, ไม่มี error ใหญ่ซ้ำ, primary ล้ม→Gemini สำรอง, ทั้งสองล้มคงไทย, จอ 320px ที่ 64px, หยุดตามเมื่อย้อนอ่าน/Back to live/ตามข้อความใหม่ และตามท้ายเมื่อขนาดช่องเปลี่ยน ใช้ viewport 390, 768, 1440, 844×390 และ 640×480 สำหรับการ reflow เทียบเท่าพื้นที่แคบเมื่อซูม; **ไม่ได้กด browser zoom 200% จริง**
+
+ภาพอยู่ใน `.impeccable/review/` (ignored ไม่ส่งขึ้น Git): `audience-desktop.png`, `mobile.png`, `audience-tablet.png`, `audience-interim-mobile.png`, `audience-error-mobile.png`, `audience-max-font-320.png`, `audience-follow-mobile.png`, `audience-landscape.png`, `audience-zoom-reflow.png` ตัวอย่างอังกฤษในภาพเป็นข้อมูล QA ไม่ใช่ผล API production
+
+เพิ่ม `npm run test:gemini-fallback` (ต้อง build และตั้ง GEMINI_API_KEY ใน process ก่อน) เพื่อทดสอบซ้ำโดยไม่แก้ provider production ใช้ `fetch`, `socket.io-client`, `node:assert` เดิม ไม่มี SDK/dependency ใหม่
+
+ข้อผิดพลาดที่พบระหว่าง QA แก้แล้ว: test ใช้ speech resultIndex เดิมซ้ำจึงถูก dedupe ตามที่ออกแบบ, รอหน้า reload ตอน body ยังไม่มี, test ต้องเปิดไมค์ใหม่หลัง Clear, เปลี่ยนขนาดจอแล้วช่องไม่ตามท้าย, และ cleanup ของ harness ต้องปิด Chrome test ก่อนปิด HTTP server เพื่อไม่ให้ค้าง ผล 19 กลุ่มข้างบนเป็นรอบหลังแก้และจบ exit 0
+
+ข้อจำกัดยังค้าง: ไมค์/Web Speech จริง, iPhone/Android จริง, ตัด Wi-Fi จริง, QR และ provider รุ่นใหม่บน Render ยังไม่ได้ทดสอบ ต้องตรวจโควตา project ใน AI Studio ก่อนเพิ่ม RPM — **ค่า 1 RPM ไม่พอแปลสำรองทุกท่อนของการพูดต่อเนื่อง** หากทั้งสอง provider ล้มยังรักษาไทยได้ แต่ไม่อ้างว่ามีคำแปลทุกท่อนหรือไม่มีวันล่ม ระบบยังเก็บ session ใน memory และ Render Free อาจพักบริการเมื่อไม่มีการใช้งาน
+
+พยายามเปิดหน้า rate-limit ใน AI Studio ผ่านแท็บ Chrome ใหม่แล้ว เครื่องมือ `get_window_state` timeout จึงไม่ได้อ่าน/ยืนยันโควตา ไม่กดบันทึกร่าง Render หรือ deploy จากการตรวจนี้
+
+---
+
+ผลด้านล่างเป็นประวัติของรุ่นก่อนหน้า
 
 ## งาน A→D ก่อนเพิ่ม Gemini
 
@@ -59,3 +92,23 @@ Chrome รอบสุดท้ายผ่าน 15 กลุ่ม ครอ�
 - Gemini จริงและโควตาบัญชี: รุ่น free tier ตรวจจากเอกสาร Google แล้ว แต่ RPM ของ project ต้องดูใน AI Studio ตั้ง local cap 1 RPM แบบระวัง ยังยืนยันไม่ได้ว่าต่ำกว่า quota ของบัญชีที่ไม่มี key
 
 ก่อนนำเสนอให้ทำ checklist ใน README โดยเฉพาะทดลองพูดจริงและสแกนด้วย iPhone/Android จากเครือข่ายภายนอก
+
+## ผลเพิ่มเติมหลังผู้ใช้กด Deploy บน Render
+
+วันที่ 2 ธันวาคม 2026: commit `25a8548` ที่ผู้ใช้อนุญาตให้ push แล้ว ขึ้น Live ที่ https://livebridge-ukdj.onrender.com บน Free / Singapore / Node 22.23.5; build และ npm start สำเร็จ ใช้พอร์ตที่ Render กำหนด 10000, Health Check `/api/health`, Auto-Deploy Off
+
+ตรวจเครือข่ายสาธารณะจริงด้วย fetch และ socket.io-client ที่มีอยู่ (สคริปต์ชั่วคราว `.impeccable/review/public-smoke.mjs` ไม่ถูก commit):
+
+- GET `/api/health`: HTTP 200 และ ok=true
+- หน้า `/` และ `/s/invalid`: HTTP 200 พร้อม built JavaScript โหลดได้จริง
+- หน้า Presenter เปิดใน Chrome แล้วเห็นฟอร์มรหัสเข้าใช้งานผ่าน HTTPS
+- CSP/security headers มีอยู่ และ config แจ้ง requiresAccessKey=true
+- POST access/check, sessions และ translate/check โดยไม่ใส่รหัส: HTTP 401 ทั้งสาม endpoint
+- Socket.IO ผ่าน WSS เชื่อมต่อได้ และ audience:join ด้วย ID ผิดรูปแบบได้รับ ack INVALID_SESSION ตาม protocol
+- provider คือ Google Translate free endpoint; Gemini ปิด; PUBLIC_URL ว่างจึงใช้ public origin สร้าง QR ได้
+
+การตรวจด้วย fetch พิสูจน์ HTTP/asset/access control ส่วน Socket.IO ทดสอบเพิ่มจาก HTTP เพราะ HTTP ผ่านอย่างเดียวไม่รับประกันว่า proxy ของ host รองรับ WebSocket; หากไม่ตรวจอาจเห็นหน้าเว็บได้แต่คำบรรยายไม่ส่งถึงผู้ฟัง การตรวจครั้งนี้ไม่ได้อ่าน/คัดลอกรหัสผู้ใช้จาก Render และไม่ได้สร้าง production Session ทดสอบ
+
+ยังไม่ยืนยันการแปลจริงบน Render หลัง login, ไมค์จริง, มือถือจริง หรือการสแกน QR ผ่านกล้อง ข้อจำกัดเหล่านี้ยังคงอยู่ แม้การตรวจ public HTTP/WSS ผ่านแล้ว ผู้ใช้ให้เลื่อนการต่อ DB ออกไปก่อน
+
+ข้อสังเกต npm audit: log Render ระหว่าง npm ci แจ้ง high 3 รายการ แต่ตรวจ local full audit, omit-dev และ package-lock-only กับ https://registry.npmjs.org/ ได้ total=0 ทุกแบบ ผลต่างยังหาสาเหตุไม่ได้ ไม่ถือว่าได้แก้คำเตือนบน Render แล้ว ไม่มีการอัปเกรดแพ็กเกจหรือ redeploy ซ้ำอัตโนมัติ

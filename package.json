@@ -16,7 +16,8 @@
     "test": "node --import tsx --test test/*.test.ts",
     "tunnel": "cloudflared tunnel --url http://localhost:3000",
     "test:browser": "node --import tsx tools/browser-test.mjs",
-    "test:production": "node --import tsx tools/production-smoke.mjs"
+    "test:production": "node --import tsx tools/production-smoke.mjs",
+    "test:gemini-fallback": "node tools/gemini-fallback-smoke.mjs"
   },
   "dependencies": {
     "express": "^5.3.0",

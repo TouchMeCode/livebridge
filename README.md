@@ -48,21 +48,29 @@ API keys อยู่ใน `.env` ฝั่ง server เท่านั้น 
 - **Azure Translator:** สร้าง Translator resource ใน [Azure](https://learn.microsoft.com/en-us/azure/ai-services/translator/quickstart/rest-api) คัดลอก key, region และ endpoint ตั้ง `TRANSLATE_PROVIDER=azure`, `AZURE_TRANSLATOR_KEY`, `AZURE_TRANSLATOR_REGION` และ `AZURE_TRANSLATOR_ENDPOINT`
 - **Gemini:** ขอ key ที่ [Google AI Studio](https://aistudio.google.com/apikey) เลือก project ที่ต้องการ ตั้ง `GEMINI_API_KEY` ฝั่ง server เท่านั้น หากเว้นว่างจะใช้คำแปลชั้นเร็วเพียงชั้นเดียว
 
-### การขัดเกลาด้วย Gemini
+### การขัดเกลาและแปลสำรองด้วย Gemini
 
-ตรวจเอกสาร Google วันที่ **2 ธันวาคม 2026**: [`gemini-3.8-flash`](https://aistudio.google.com/docs/models/gemini-3.8-flash) เป็น Stable และมี free tier สำหรับ input/output ใช้ [thinking ระดับ LOW](https://aistudio.google.com/docs/thinking#thinking-levels) ซึ่งเป็นระดับต่ำสุดของรุ่นนี้ (ไม่รองรับ MINIMAL หรือปิด thinking) เรียก REST `generateContent` ผ่าน `fetch` ไม่ติดตั้ง SDK
+ค่าเริ่มต้นเป็น [`gemini-3.5-flash-lite`](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) ใช้ thinking ระดับ MINIMAL เพื่อลดเวลารอ เรียก REST `generateContent` ผ่าน `fetch` ไม่ติดตั้ง SDK ทดสอบ API จริงและเส้นทางแปลสำรองผ่าน server ที่ build แล้วเมื่อ **3 ธันวาคม 2026** สำเร็จ ส่วนรุ่น 3.8 ที่ลองก่อนหน้าเคยตอบ 503
 
 ระบบแสดงคำแปลชั้นเร็วทันที แล้วขัดเกลาเฉพาะ final โดยแนบต้นฉบับและคำแปลที่มีอยู่ของ final ก่อนหน้าสูงสุด 3 ประโยค ถ้าประโยคก่อนหน้ายังแปลไม่เสร็จ ช่องคำแปลบริบทจะว่าง ถ้า Gemini ช้าเกิน `GEMINI_TIMEOUT_MS=6000`, ผิดพลาด หรือติดโควตา จะคงคำแปลเร็ว ผู้ฟังไม่เห็น error ของ Gemini ผู้พูดเห็น `AI Refine: Gemini (on/off/error)` สถานะ on หมายถึงเปิดใช้งาน ยังไม่ได้รับประกันว่า key/โควตาใช้งานได้จนกว่าจะมีการขัดเกลาจริง
 
+เมื่อ provider หลักล้ม และ `GEMINI_FALLBACK_ENABLED=true` ระบบใช้ Gemini แปล final โดยตรง ไม่เรียกซ้ำเพื่อขัดเกลาอีก ไม่ใช้ Gemini กับ interim เพื่อลดการใช้โควตา หลัง 429 จะพัก provider ตาม `Retry-After` (ค่าเริ่มต้น 60 วินาที) แทนการยิงซ้ำทุกท่อน ถ้าทั้งสองบริการล้ม ระบบเก็บไทยไว้และแจ้งผู้พูด/ผู้ฟัง ไม่สร้างคำแปลปลอม ข้อความใหม่ลองแปลได้อีกเมื่อ provider กลับมา ส่วนท่อนที่ล้มยังเก็บต้นฉบับไว้
+
 `GEMINI_MAX_RPM=1` เป็นเพดานเริ่มต้นแบบระวัง รวมทุก Session ใน server เดียว นับย้อนหลัง 60 วินาที เต็มแล้วข้ามทันที ไม่รอคิว ค่านี้ **ยังยืนยันไม่ได้ว่าต่ำกว่าโควตาของบัญชีคุณ** เพราะ [เอกสาร rate limits](https://aistudio.google.com/docs/rate-limits) ให้ตรวจค่าตาม project ที่ [AI Studio](https://aistudio.google.com/rate-limit) และยังมี TPM/RPD (โทเคนต่อนาที/คำขอต่อวัน) ก่อนใช้งานจริงให้ตรวจโควตา เลือก RPM ที่ต่ำกว่าค่านั้น และเว้น key ว่างถ้า project ไม่มีสิทธิ์ free tier อย่าเพิ่มเพดานโดยอิงค่าของบัญชีอื่น
+
+**1 RPM ไม่พอให้ Gemini แปลสำรองทุกท่อนของการพูดต่อเนื่อง** ต้องตั้งเพดานตามโควตา project จริง หรือใช้ Google/Azure อย่างเป็นทางการเป็นตัวแปลหลัก จึงยังรับประกันการแปลต่อเนื่องบน free tier ไม่ได้
 
 ทดสอบ Gemini จริงด้วย `npm test` หลังตั้ง key (ถ้าไม่มี key test นี้จะ skip อัตโนมัติ) ทดสอบอัตโนมัติอื่นใช้ fake refiner เฉพาะใน test ครอบคลุมผลสำเร็จ/ล้มเหลว, clear/end/expiry, บริบท, โควตา และ timeout
 
 เปลี่ยน `.env` แล้ว restart server ค่าจริงจาก environment ของ host มีผลเหนือไฟล์
 
+### หน้าผู้ฟังแบบเอกสารสด
+
+แปลทันทีทีละท่อน แต่แสดงอังกฤษต่อกันในย่อหน้าเดียว เรียงต้นไปท้ายตาม `seq` และรวมไทยต้นฉบับไว้อีกส่วนหนึ่ง การพักพูดไม่เปิดกล่องใหม่ อัปเดตคำแปลแทน span เดิมด้วย `segmentId` จึงไม่เพิ่มข้อความซ้ำ ปรับอักษร/ซ่อนไทยได้ตามเดิม เลื่อนย้อนในช่องอังกฤษแล้วหยุดตามอัตโนมัติ กด `Back to live` เพื่อกลับท้ายและตามข้อความใหม่ เก็บประวัติล่าสุดไม่เกิน 300 ท่อนตามข้อจำกัดเดิม ไม่ใช่เอกสารถาวรใน DB
+
 ## นำขึ้น Render เมื่อเจ้าของงานอนุญาต
 
-ขั้นตอนนี้เป็นคู่มือ ยังไม่มีการ push หรือ deploy จากงานนี้
+ขั้นตอนนี้เป็นคู่มือสำหรับรุ่นใหม่ ผู้ใช้อนุญาตส่งรุ่นเอกสารสด/แปลสำรองขึ้น GitHub แล้ว แต่ยังไม่อนุญาต deploy รอบนี้ (รุ่นแรก `25a8548` ขึ้น Live แล้ว)
 
 1. ตรวจว่า `.env` อยู่ใน `.gitignore` และทดสอบทุกคำสั่งข้างต้นผ่าน
 2. local Git branch `main` และ remote `origin` เตรียมไว้สำหรับ `https://github.com/TouchMeCode/livebridge.git` แล้ว เมื่อได้รับอนุญาตจึง push source กับ `package-lock.json` ขึ้น GitHub

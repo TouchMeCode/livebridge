@@ -16,6 +16,14 @@ function readInt(name: string, fallback: number): number {
   return value;
 }
 
+function readBool(name: string, fallback: boolean): boolean {
+  const raw = process.env[name]?.trim().toLowerCase();
+  if (!raw) return fallback;
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  throw new Error(`Environment variable ${name} must be true or false`);
+}
+
 export type TranslateProviderName = 'google' | 'azure' | 'google-free';
 
 function pickProvider(): TranslateProviderName {
@@ -49,8 +57,10 @@ export const config = {
   interimTranslateIntervalMs: readInt('INTERIM_TRANSLATE_INTERVAL_MS', 700),
   geminiApiKey: (process.env.GEMINI_API_KEY ?? '').trim(),
   // Verified against Google's model/pricing docs on 2026-12-02; no key means disabled.
-  geminiModel: (process.env.GEMINI_MODEL ?? '').trim() || 'gemini-3.8-flash',
+  geminiModel: (process.env.GEMINI_MODEL ?? '').trim() || 'gemini-3.5-flash-lite',
   geminiTimeoutMs: readInt('GEMINI_TIMEOUT_MS', 6000),
+  /** Final captions may use Gemini directly when the fast provider fails. */
+  geminiFallbackEnabled: readBool('GEMINI_FALLBACK_ENABLED', true),
   // Conservative local cap; verify the actual project quota in AI Studio before increasing.
   geminiMaxRpm: readInt('GEMINI_MAX_RPM', 1),
 };

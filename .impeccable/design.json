@@ -20,8 +20,7 @@
       "danger": { "role": "secondary", "displayName": "แดงต้องจัดการ" },
       "warning-text": { "role": "secondary", "displayName": "อำพันข้อความเตือน" },
       "warning-surface": { "role": "secondary", "displayName": "อำพันพื้นเตือน" },
-      "warning-line": { "role": "secondary", "displayName": "อำพันเส้นเตือน" },
-      "latest-caption": { "role": "primary", "displayName": "น้ำเงินคำล่าสุด" }
+      "warning-line": { "role": "secondary", "displayName": "อำพันเส้นเตือน" }
     },
     "typographyMeta": {
       "headline": { "displayName": "หัวเรื่องหลัก", "purpose": "หัวเรื่องผู้พูดที่ปรับขนาดตามความกว้าง" },
@@ -101,11 +100,11 @@
       "css": ".ds-mic{display:flex;width:100%;gap:16px;align-items:center;min-height:44px;padding:20px;border:1px solid #a7cfb7;border-radius:8px;background:#e9f5ee;color:#17613f;cursor:pointer;font:600 1.12rem system-ui,-apple-system,'Segoe UI','Noto Sans Thai','Leelawadee UI','Thonburi',Tahoma,sans-serif}.ds-mic span{margin-left:auto;font-size:.8rem;font-weight:400}.ds-mic:hover:not(:disabled){background:#ecf2fc;border-color:var(--blue,#174fbe)}.ds-mic:focus-visible{outline:3px solid #3972d5;outline-offset:3px}.ds-mic:disabled{opacity:.48;cursor:not-allowed}@media(max-width:720px){.ds-mic{padding:16px 12px;gap:10px}.ds-mic span{font-size:.75rem}}"
     },
     {
-      "name": "คำบรรยายล่าสุด",
+      "name": "เอกสารสด",
       "kind": "custom",
-      "description": "ภาษาอังกฤษเด่น ภาษาไทยรอง และข้อความยาวห่อบรรทัด",
+      "description": "อังกฤษย่อหน้าเดียวเรียงตามการพูด ไทยต้นฉบับรวมอีกส่วน ข้อความยาวห่อบรรทัด",
       "html": "<article class=\"ds-caption\"><p class=\"ds-english\">Welcome to LIVEBRIDGE.</p><p class=\"ds-thai\" lang=\"th\">ยินดีต้อนรับสู่ LIVEBRIDGE</p></article>",
-      "css": ".ds-caption{padding:28px 0;border-top:1px solid var(--line,#dce3ec);font-family:system-ui,-apple-system,'Segoe UI','Noto Sans Thai','Leelawadee UI','Thonburi',Tahoma,sans-serif;color:#123d7e}.ds-english{font-size:calc(34px * 1.22);font-weight:600;line-height:1.45;overflow-wrap:anywhere;max-width:55ch;margin:0}.ds-thai{font-size:clamp(1rem,calc(34px * .6),1.5rem);color:var(--muted,#53657c);line-height:1.45;overflow-wrap:anywhere;margin:18px 0 0}"
+      "css": ".ds-caption{padding:24px;border:1px solid var(--line,#dce3ec);border-radius:14px;background:var(--surface,#fff);font-family:system-ui,-apple-system,'Segoe UI','Noto Sans Thai','Leelawadee UI','Thonburi',Tahoma,sans-serif;color:var(--ink,#172b48)}.ds-english{font-size:34px;font-weight:500;line-height:1.45;overflow-wrap:anywhere;max-width:65ch;max-height:60dvh;overflow-y:auto;margin:0}.ds-thai{font-size:clamp(1rem,calc(34px * .6),1.5rem);color:var(--muted,#53657c);line-height:1.45;overflow-wrap:anywhere;max-height:28dvh;overflow-y:auto;margin:24px 0 0}"
     }
   ],
   "narrative": {
@@ -114,7 +113,7 @@
     "keyCharacteristics": [
       "พื้นขาว เส้นแบ่งบาง และสีฟ้าเทาที่สงบ",
       "แสดงสถานะด้วยข้อความประกอบสีเสมอ",
-      "คำบรรยายล่าสุดเด่นกว่าประวัติ และภาษาไทยตัดบรรทัดได้บนมือถือ",
+      "อังกฤษต่อเนื่องเป็นเอกสารเดียวตามลำดับที่พูด และภาษาไทยตัดบรรทัดได้บนมือถือ",
       "ปุ่มและช่องควบคุมสูงอย่างน้อย 44px พร้อมเส้นโฟกัสที่มองเห็น"
     ],
     "rules": [
@@ -125,7 +124,7 @@
       "**Do** รักษาพื้นขาว น้ำเงิน และตัวอักษรระบบที่รองรับไทยตามค่าจริงใน frontmatter",
       "**Do** รักษาความสูงควบคุมอย่างน้อย 44px และเส้นโฟกัสที่มองเห็น",
       "**Do** ทดสอบคำไทยยาวและ URL ยาวบนมือถือ โดยไม่มีการเลื่อนแนวนอน",
-      "**Do** ให้คำบรรยายล่าสุดเด่นและคงขนาดที่ผู้ฟังเลือก",
+      "**Do** คงขนาดที่ผู้ฟังเลือก และให้ย้อนอ่านได้โดยไม่ถูกดึงกลับท้ายจนกด Back to live",
       "**Do** ใช้ข้อความกำกับสถานะและแสดง Coming soon สำหรับภาษาที่ยังไม่เปิด"
     ],
     "donts": [

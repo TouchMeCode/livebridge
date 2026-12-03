@@ -57,6 +57,7 @@ export interface Session {
   /** socket id -> language that audience member is reading. Only the count leaves the server. */
   audienceLangs: Map<string, string>;
   lastTranslationOk: boolean | null;
+  lastTranslationProvider: string;
   lastFailureReportAt: number;
   refinementStatus?: RefinementStatus;
 }
@@ -80,6 +81,7 @@ function translateCodeFor(speechCode: string): string {
 export interface SessionManagerOptions {
   translator: Translator;
   refiner?: Refiner | null;
+  geminiFallbackEnabled?: boolean;
   events: SessionEvents;
   ttlMs: number;
   maxSessions: number;
@@ -92,6 +94,10 @@ export class SessionManager {
   private sessions = new Map<string, Session>();
   private cache = new Map<string, string>();
   private inFlight = new Map<string, Promise<string>>();
+  private fallbackCache = new Map<string, string>();
+  private fallbackInFlight = new Map<string, Promise<string>>();
+  private primaryBlockedUntil = 0;
+  private primaryError: TranslationError | null = null;
   private readonly tombstoneMs: number;
 
   constructor(private readonly opts: SessionManagerOptions) {
@@ -128,6 +134,7 @@ export class SessionManager {
       nextSeq: 1,
       audienceLangs: new Map(),
       lastTranslationOk: null,
+      lastTranslationProvider: '',
       lastFailureReportAt: 0,
     };
     this.sessions.set(id, session);
@@ -370,14 +377,21 @@ export class SessionManager {
       langs.map(async (lang) => {
         if ((st.appliedRev.get(lang) ?? 0) >= rev) return; // already showing this or newer
         let translated: string;
+        let usedGemini = false;
         try {
           // Same language in and out: no API call needed.
-          translated = lang === from ? text : await this.translateCached(text, from, lang, isFinal ? 2 : 1);
+          try {
+            translated = lang === from ? text : await this.translateCached(text, from, lang, isFinal && !this.opts.refiner ? 2 : 1);
+          } catch (primaryError) {
+            if (!isFinal || !this.opts.geminiFallbackEnabled || !this.opts.refiner) throw primaryError;
+            usedGemini = true;
+            translated = await this.translateFallback(text, from, lang, this.previousContext(session, st, lang));
+          }
         } catch (err) {
-          const message = err instanceof TranslationError ? err.message : 'แปลภาษาไม่สำเร็จ (ไม่ทราบสาเหตุ)';
+          const message = err instanceof TranslationError || err instanceof RefinementSkipped ? err.message : 'แปลภาษาไม่สำเร็จ (ไม่ทราบสาเหตุ)';
           console.error(`[translate] session=${session.id} lang=${lang} final=${isFinal}: ${message}`);
-          this.reportTranslation(session, false, message);
-          if (isFinal && rev === st.rev && session.segments.get(st.segment.id) === st) {
+          this.reportTranslation(session, false, message, usedGemini ? this.opts.refiner!.name : this.opts.translator.name);
+          if (!session.endedReason && isFinal && rev === st.rev && session.segments.get(st.segment.id) === st) {
             st.segment.translationFailed = { ...st.segment.translationFailed, [lang]: true };
             this.opts.events.segment(session.id, st.segment);
           }
@@ -385,27 +399,37 @@ export class SessionManager {
         }
         // The world may have moved on while we were waiting for the API.
         if (session.endedReason) return;
+        if (Date.now() >= session.expiresAt) return;
         if (session.segments.get(st.segment.id) !== st) return; // cleared or trimmed
         if ((st.appliedRev.get(lang) ?? 0) >= rev) return; // a newer translation already landed
         st.appliedRev.set(lang, rev);
         st.segment.translations[lang] = translated;
+        if (usedGemini) {
+          st.segment.refined = { ...st.segment.refined, [lang]: true };
+          session.refinementStatus = { state: 'on', provider: this.opts.refiner!.name, message: 'ใช้ Gemini แปลสำรองสำเร็จ', at: Date.now() };
+          this.opts.events.refinementStatus?.(session.id, session.refinementStatus);
+        }
         if (st.segment.translationFailed?.[lang]) delete st.segment.translationFailed[lang];
         this.opts.events.segment(session.id, st.segment);
-        this.reportTranslation(session, true, 'OK');
+        this.reportTranslation(session, true, usedGemini ? 'ใช้ Gemini แปลสำรองสำเร็จ' : 'OK', usedGemini ? this.opts.refiner!.name : this.opts.translator.name);
         // Publish the fast translation before launching the independent second pass.
-        if (isFinal && rev === st.rev && this.opts.refiner) void this.refineSegment(session, st, lang, rev);
+        if (isFinal && rev === st.rev && this.opts.refiner && !usedGemini) void this.refineSegment(session, st, lang, rev);
       }),
     );
+  }
+
+  private previousContext(session: Session, st: SegmentState, lang: string) {
+    return [...session.segments.values()]
+      .filter((previous) => previous.segment.seq < st.segment.seq && previous.segment.final && previous.segment.source !== '')
+      .sort((a, b) => a.segment.seq - b.segment.seq)
+      .slice(-3)
+      .map((previous) => ({ source: previous.segment.source, translation: previous.segment.translations[lang] ?? '' }));
   }
 
   private async refineSegment(session: Session, st: SegmentState, lang: string, rev: number): Promise<void> {
     const refiner = this.opts.refiner;
     if (!refiner) return;
-    const context = [...session.segments.values()]
-      .filter((previous) => previous.segment.seq < st.segment.seq && previous.segment.final && previous.segment.source !== '')
-      .sort((a, b) => a.segment.seq - b.segment.seq)
-      .slice(-3)
-      .map((previous) => ({ source: previous.segment.source, translation: previous.segment.translations[lang] ?? '' }));
+    const context = this.previousContext(session, st, lang);
     const stillCurrent = () => !session.endedReason && Date.now() < session.expiresAt && session.segments.get(st.segment.id) === st && st.rev === rev && st.appliedRev.get(lang) === rev;
     try {
       const refined = (await refiner.refine(st.segment.source, translateCodeFor(st.segment.sourceLang), lang, context)).trim();
@@ -430,20 +454,66 @@ export class SessionManager {
    * Tell the presenter when the status flips. Repeated failures are re-sent at most every 5 s,
    * so an API outage during a long talk does not flood the socket.
    */
-  private reportTranslation(session: Session, ok: boolean, message: string): void {
+  private reportTranslation(session: Session, ok: boolean, message: string, provider = this.opts.translator.name): void {
     const now = Date.now();
-    if (session.lastTranslationOk === ok) {
+    if (session.lastTranslationOk === ok && session.lastTranslationProvider === provider) {
       if (ok) return;
       if (now - session.lastFailureReportAt < 5000) return;
     }
     session.lastTranslationOk = ok;
+    session.lastTranslationProvider = provider;
     if (!ok) session.lastFailureReportAt = now;
     this.opts.events.translationStatus(session.id, {
       ok,
-      provider: this.opts.translator.name,
+      provider,
       message,
       at: Date.now(),
     });
+  }
+
+  /** The readiness endpoint follows the same provider/fallback policy as final captions. */
+  async checkTranslation() {
+    const sample = 'สวัสดีครับ';
+    try {
+      const translated = await this.translateCached(sample, 'th', 'en', 1);
+      return { sample: translated, provider: this.opts.translator.name };
+    } catch (error) {
+      if (!this.opts.geminiFallbackEnabled || !this.opts.refiner) throw error;
+      return { sample: await this.translateFallback(sample, 'th', 'en', []), provider: this.opts.refiner.name };
+    }
+  }
+
+  private async translateFallback(text: string, from: string, to: string, context: {source: string; translation: string}[]): Promise<string> {
+    const refiner = this.opts.refiner;
+    if (!refiner) throw new TranslationError('ยังไม่ได้เปิด Gemini สำหรับแปลสำรอง', false);
+    const key = JSON.stringify([text, from, to, context]);
+    const cached = this.fallbackCache.get(key);
+    if (cached !== undefined) return cached;
+    const pending = this.fallbackInFlight.get(key);
+    if (pending) return pending;
+    const run = (async () => {
+      const translated = (await refiner.refine(text, from, to, context)).trim();
+      if (!translated) throw new TranslationError('Gemini ไม่ส่งคำแปลสำรองกลับมา', false);
+      this.fallbackCache.set(key, translated);
+      if (this.fallbackCache.size > 2000) this.fallbackCache.delete(this.fallbackCache.keys().next().value as string);
+      return translated;
+    })();
+    this.fallbackInFlight.set(key, run);
+    try { return await run; } finally { this.fallbackInFlight.delete(key); }
+  }
+
+  private async translatePrimary(text: string, from: string, to: string): Promise<string> {
+    if (Date.now() < this.primaryBlockedUntil && this.primaryError) throw this.primaryError;
+    try { return await this.opts.translator.translate(text, from, to); }
+    catch (error) {
+      if (error instanceof TranslationError) {
+        this.primaryError = error;
+        if (error.status === 429) this.primaryBlockedUntil = Date.now() + (error.retryAfterMs ?? 60000);
+        // Without fallback, retain the existing short retry for a transient primary failure.
+        else if (error.retryable && this.opts.geminiFallbackEnabled && this.opts.refiner) this.primaryBlockedUntil = Date.now() + 3000;
+      }
+      throw error;
+    }
   }
 
   private async translateCached(text: string, from: string, to: string, attempts: number): Promise<string> {
@@ -458,7 +528,7 @@ export class SessionManager {
       let lastErr: unknown;
       for (let i = 0; i < attempts; i++) {
         try {
-          const out = await this.opts.translator.translate(text, from, to);
+          const out = await this.translatePrimary(text, from, to);
           this.cache.set(key, out);
           if (this.cache.size > 2000) this.cache.delete(this.cache.keys().next().value as string);
           return out;
